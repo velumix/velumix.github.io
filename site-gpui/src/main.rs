@@ -32,12 +32,11 @@ use crate::{
         DISCORD_URL, GITHUB_URL, GitHubProfile, OBSERVATORY_URL, VELUM_CODE_REPO_URL,
         VELUM_CODE_SITE_URL, load_bookmarks, save_bookmarks,
     },
-    theme::{ThemeId, apply_theme, load_saved_theme, save_theme},
+    theme::apply_hermes_obsidian,
 };
 
 struct PortfolioApp {
     focus: FocusHandle,
-    theme_id: ThemeId,
     section: Section,
     sidebar_open: bool,
     scroll: ScrollHandle,
@@ -54,7 +53,7 @@ struct PortfolioApp {
 }
 
 impl PortfolioApp {
-    fn new(initial_theme: ThemeId, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
 
@@ -81,7 +80,6 @@ impl PortfolioApp {
 
         Self {
             focus,
-            theme_id: initial_theme,
             section: Section::Overview,
             sidebar_open: true,
             scroll: ScrollHandle::new(),
@@ -134,13 +132,6 @@ impl PortfolioApp {
             }
         })
         .detach();
-    }
-
-    fn set_theme(&mut self, next: ThemeId, cx: &mut Context<Self>) {
-        self.theme_id = next;
-        apply_theme(next, cx);
-        save_theme(next);
-        cx.notify();
     }
 
     fn is_saved(&self, id: &str) -> bool {
@@ -196,7 +187,6 @@ impl PortfolioApp {
             "4" => self.select_section(Section::Experience, cx),
             "5" => self.select_section(Section::OpenSource, cx),
             "6" => self.select_section(Section::Contact, cx),
-            "t" => self.set_theme(self.theme_id.next(), cx),
             "[" => {
                 self.sidebar_open = !self.sidebar_open;
                 cx.notify();
@@ -213,18 +203,6 @@ impl PortfolioApp {
     fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let colors = theme.colors.clone();
-        let app = cx.entity().downgrade();
-
-        let mut theme_seg = SegmentedControl::new("portfolio-theme-seg", self.theme_id.id())
-            .size(ControlSize::Sm)
-            .on_change(move |val, _, cx| {
-                if let Some(next) = ThemeId::from_id(val.as_ref()) {
-                    let _ = app.update(cx, |this, cx| this.set_theme(next, cx));
-                }
-            });
-        for tid in ThemeId::ALL {
-            theme_seg = theme_seg.segment(tid.id(), tid.label(), None);
-        }
 
         div()
             .w_full()
@@ -286,7 +264,7 @@ impl PortfolioApp {
                     .flex()
                     .items_center()
                     .gap_3()
-                    .child(theme_seg)
+                    .child(ExternalLink::new("hdr-obs", "Observatory Docs", OBSERVATORY_URL))
                     .child(ExternalLink::new("hdr-gh", "GitHub", GITHUB_URL))
                     .child(
                         Button::new("hdr-velum-code", "VelumCode 2.0")
@@ -408,14 +386,8 @@ impl PortfolioApp {
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(Caption::new("Search / Theme"))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap_1()
-                                    .child(Kbd::new("/"))
-                                    .child(Kbd::new("t")),
-                            ),
+                            .child(Caption::new("Quick search"))
+                            .child(Kbd::new("/")),
                     ),
             )
     }
@@ -1558,10 +1530,7 @@ impl PortfolioApp {
             .border_color(colors.border)
             .text_size(theme.text_size(TextSize::Xs))
             .text_color(colors.fg_subtle)
-            .child(format!(
-                "Velumix · Rendered in GPUI + Ely · Theme: {}",
-                self.theme_id.full_label()
-            ))
+            .child("Velumix · Rendered in GPUI + Ely · Hermes Obsidian")
             .child(
                 div()
                     .flex()
@@ -1666,13 +1635,12 @@ fn main() {
     app.with_assets(ElyAssets::before(assets::PortfolioAssets))
         .run(|cx: &mut App| {
             ely_core::init(cx).expect("Ely GPUI core failed to initialize");
-            let initial_theme = load_saved_theme();
-            apply_theme(initial_theme, cx);
+            apply_hermes_obsidian(cx);
 
             cx.open_window(WindowOptions::default(), move |window, cx| {
                 #[cfg(target_family = "wasm")]
                 dismiss_boot_splash();
-                cx.new(|cx| PortfolioApp::new(initial_theme, window, cx))
+                cx.new(|cx| PortfolioApp::new(window, cx))
             })
             .detach_and_log_err(cx);
             cx.activate(true);
