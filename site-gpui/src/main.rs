@@ -18,7 +18,7 @@ use ely_core::{
     layout::{Card, CardHeader, ScrollArea},
     primitives::{FocusScope, Icon, IconName},
     theme::{ActiveTheme, ControlSize, IconSize, Radius, TextSize},
-    typography::{Caption, ExternalLink, Heading, Kbd, Overline, Paragraph},
+    typography::{Caption, ExternalLink, Heading, Overline, Paragraph},
 };
 use gpui::{
     App, Context, Entity, FocusHandle, FontWeight, KeyDownEvent, PathBuilder, ScrollHandle,
@@ -256,8 +256,7 @@ impl PortfolioApp {
                                     .text_color(colors.fg)
                                     .child("Velumix"),
                             ),
-                    )
-                    .child(Badge::new("GPUI Portfolio").tone(Tone::Accent)),
+                    ),
             )
             .child(
                 div()
@@ -358,38 +357,6 @@ impl PortfolioApp {
             .border_r_1()
             .border_color(colors.border)
             .child(div().flex().flex_col().gap_0p5().children(items))
-            .child(
-                div()
-                    .p_3()
-                    .rounded(theme.radius(Radius::Lg))
-                    .border_1()
-                    .border_color(colors.border)
-                    .bg(colors.surface)
-                    .flex()
-                    .flex_col()
-                    .gap_1p5()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_1p5()
-                            .text_size(theme.text_size(TextSize::Xs))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(colors.fg)
-                            .child(div().size_2().rounded_full().bg(colors.success))
-                            .child("GPUI WebAssembly"),
-                    )
-                    .child(Caption::new("Native Rust + Ely GPUI on WebGPU / WebGL2"))
-                    .child(
-                        div()
-                            .pt_1()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(Caption::new("Quick search"))
-                            .child(Kbd::new("/")),
-                    ),
-            )
     }
 
     fn render_overview(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -418,11 +385,6 @@ impl PortfolioApp {
                             .flex_wrap()
                             .items_center()
                             .gap_2()
-                            .child(
-                                Badge::new("Rendered natively in GPUI · WebGPU / WebGL2")
-                                    .tone(Tone::Accent)
-                                    .dot(),
-                            )
                             .child(
                                 Badge::new(format!("@{} · {} repos", self.gh.username, self.gh.public_repos))
                                     .tone(Tone::Info),
@@ -1484,8 +1446,7 @@ impl PortfolioApp {
                         Card::new()
                             .header(
                                 CardHeader::new("VelumCode 2.0")
-                                    .description("Flagship Native Rust/GPUI IDE")
-                                    .action(Badge::new("GPUI + Ely").tone(Tone::Accent)),
+                                    .description("Flagship Native Rust/GPUI IDE"),
                             )
                             .child(Paragraph::new(
                                 "Explore the live GPUI WebAssembly showcase or download the signed Windows x64 installer.",
@@ -1530,7 +1491,7 @@ impl PortfolioApp {
             .border_color(colors.border)
             .text_size(theme.text_size(TextSize::Xs))
             .text_color(colors.fg_subtle)
-            .child("Velumix · Rendered in GPUI + Ely · Hermes Obsidian")
+            .child("Velumix")
             .child(
                 div()
                     .flex()
