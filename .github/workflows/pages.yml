@@ -1,10 +1,8 @@
-name: Deploy portfolio to GitHub Pages
+name: Deploy GPUI Portfolio to GitHub Pages
 
 on:
   push:
     branches: ["main"]
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,28 +21,35 @@ jobs:
       - name: Check out portfolio
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Install Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@master
         with:
-          node-version: 22
-          cache: npm
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: site-gpui
 
-      - name: Refresh Roblox data
-        run: npm run fetch:roblox
-        continue-on-error: true
+      - name: Install Trunk
+        run: |
+          curl -fsSL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
+          trunk --version
 
-      - name: Refresh GitHub and Discord profiles
-        run: npm run fetch:profiles
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-        continue-on-error: true
+      - name: Build GPUI WebAssembly release bundle
+        working-directory: site-gpui
+        run: trunk build --release --public-url /
 
-      - name: Build and check static portfolio
-        run: npm run check
+      - name: Preserve Observatory docs, brand icons & OG metadata
+        run: |
+          cp -r public/observatory site-gpui/dist/observatory
+          mkdir -p site-gpui/dist/images/brand
+          cp -r public/images/brand/* site-gpui/dist/images/brand/
+          cp public/images/og-card.jpg site-gpui/dist/images/og-card.jpg
+          cp public/site.webmanifest site-gpui/dist/site.webmanifest
+          cp public/favicon.svg site-gpui/dist/favicon.svg
+          touch site-gpui/dist/.nojekyll
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -52,7 +57,7 @@ jobs:
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site-gpui/dist
 
   deploy:
     environment:
